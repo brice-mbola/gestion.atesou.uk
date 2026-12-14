@@ -5,6 +5,11 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2026-12-14 — Claude A (4)
+- Branche `claude-a/gestion-1.2.0` : catégories de clients/fournisseurs, prix à confirmer = dernier prix (modifiable), alerte « à valider ». Détail : versions/v1.2.0/CHANGEMENTS.md. Transport : filtre sur la catégorie Transport (dépôt transport.atesou.uk).
+- Décisions par défaut prises (à corriger si besoin) : une seule catégorie par compte ; produits non restreints par catégorie ; « à valider » signalé sans blocage.
+- admin.atesou.uk non touché.
+
 ### 2026-12-14 — Claude A (3)
 - Branche `claude-a/rizerie-v1.1.0` : Rizerie 1.1.0 (zip rizerie-final-v1.1.zip, fourni par Brice) déposée. Seul gestion change (comptes clients/fournisseurs : commandes, versements, parametres, `install.sh --upgrade`) ; le code transport est identique à 1.0.0.
 - Attention admin.atesou.uk : le schéma `gestion.transactions` change (commande_id, prix_a_confirmer, validation_fin…) ; à vérifier avant de déployer 1.1 sur le serveur.

@@ -5,7 +5,7 @@
 #    (rien)       installation neuve : refuse de continuer si des tables existent déjà
 #    --reset      tout effacer et réinstaller à zéro (sauvegarde automatique avant)
 #    --code-only  mise à jour du code uniquement (aucune base touchée)
-#    --upgrade    mise à niveau 1.0 -> 1.1 : sauvegarde, une seule opération sur la base gestion, puis code (données conservées)
+#    --upgrade    mise à niveau 1.0 -> 1.1 -> 1.2 : sauvegarde, une seule opération sur la base gestion, puis code (données conservées)
 # =============================================================================
 set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,7 +57,13 @@ if [ "$MODE" = upgrade ]; then
   tail -1 "$BK" | grep -q "Dump completed" || die "La sauvegarde est incomplète : arrêt, rien n'a été modifié."
   echo "Sauvegarde : $BK"
   V=$(g -N -B -e "SELECT valeur FROM parametres WHERE cle='version'" 2>/dev/null || true)
-  if [ -z "$V" ]; then g < "$SRC/database/upgrade_1_1.sql"; echo "Base gestion mise à niveau (1.0.0 -> 1.1.0)."; else echo "Base gestion déjà en version $V : aucune modification."; fi
+  if [ -z "$V" ]; then g < "$SRC/database/upgrade_1_1.sql"; echo "Base gestion mise à niveau (1.0.0 -> 1.1.0)."; V=1.1.0; fi
+  if [ "$V" = "1.1.0" ]; then
+    g < "$SRC/database/upgrade_1_2.sql"; echo "Base gestion mise à niveau (1.1.0 -> 1.2.0) : catégories de clients et fournisseurs."
+    RP=$(envget MYSQL_ROOT_PASSWORD)   # les clients déjà utilisés par le site transport passent en catégorie « Transport »
+    if [ -n "$RP" ]; then docker compose exec -T -e MYSQL_PWD="$RP" db mysql -u root -e "UPDATE gestion.tiers SET categorie='transport' WHERE type='client' AND occasionnel=0 AND id IN (SELECT societe_id FROM transport.transport_etapes WHERE societe_id IS NOT NULL)" && echo "Clients du transport classés en catégorie Transport." || echo "ATTENTION : clients du transport non classés automatiquement : modifiez leur catégorie dans Clients et fournisseurs."
+    else echo "ATTENTION : MYSQL_ROOT_PASSWORD absent de .env : choisissez la catégorie Transport pour les clients du transport (Clients et fournisseurs > Modifier)."; fi
+  else echo "Base gestion déjà en version $V : aucune modification."; fi
   deploy_code gestion www2; deploy_code transport www3; finish_code
   docker compose up -d >/dev/null; sleep 5
   echo "Contrôle des connexions :"; docker compose exec -T web2 php /var/www/html/bin/check.php; docker compose exec -T web3 php /var/www/html/bin/check.php

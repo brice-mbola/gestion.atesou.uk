@@ -44,7 +44,7 @@ class Compte {   // compte individuel d'un client ou d'un fournisseur : journal 
       $act=$r['libelle']?:($r['produits']==='Son'?'Achat de son':'Chargement '.mb_strtolower((string)$r['produits']));
       $act.=' - '.$num.($r['prix_a_confirmer']?' (prix à confirmer)':'').($r['validation_fin']?'':' (à valider)');
       $d=$r['confirme_le']?:$r['date']; $o=($r['libelle']==='Solde initial')?0:($r['produits']?3:4);
-      $ev[]=$mk($d,$o,$r['id'],'transaction',$r['id'],$act,$r['prix_a_confirmer']?'—':($cl?'Facturé : ':'Valeur chargée : ').ar($r['montant']),$r['qte']!==null?qte_fmt($r['qte'],$r['sym']):'—',$r['prix_a_confirmer']?'Prix à confirmer':($r['pmin']!==null&&$r['pmin']==$r['pmax']?num($r['pmin']).' Ar/'.$r['sym']:'—'),$r['prix_a_confirmer']?0:(float)$r['montant']); $k=count($ev)-1; $ev[$k]['conf']=(int)$r['prix_a_confirmer']; $ev[$k]['aval']=$r['validation_fin']?0:1; }
+      $ev[]=$mk($d,$o,$r['id'],'transaction',$r['id'],$act,($cl?'Facturé : ':'Valeur chargée : ').ar($r['montant']).($r['prix_a_confirmer']?' (provisoire)':''),$r['qte']!==null?qte_fmt($r['qte'],$r['sym']):'—',$r['prix_a_confirmer']?'Prix à confirmer'.($r['pmin']!==null&&$r['pmin']>0?' (provisoire '.num($r['pmin']).')':''):($r['pmin']!==null&&$r['pmin']==$r['pmax']?num($r['pmin']).' Ar/'.$r['sym']:'—'),(float)$r['montant']); $k=count($ev)-1; $ev[$k]['conf']=(int)$r['prix_a_confirmer']; $ev[$k]['aval']=$r['validation_fin']?0:1; }
     foreach(Database::all("SELECT p.*,t.type ttype,t.date tdate FROM paiements p JOIN transactions t ON t.id=p.transaction_id WHERE t.tiers_id=? AND t.statut='valide'",[$tid]) as $p)
       $ev[]=$mk($p['date'],5,$p['id'],'paiement',$p['transaction_id'],'Paiement - '.Transaction::numero($p['ttype'],$p['tdate'],$p['transaction_id']),($cl?'Reçus : ':'Versés : ').ar($p['montant']),'—','—',-(float)$p['montant']);
     foreach($vs as $v){ $m=(float)$v['montant']; $map=['avance'=>[2,$cl?'Avance reçue':'Avance versée',($cl?'Avance reçue : ':'Avance versée : ').ar($m),-$m],'paiement'=>[5,'Paiement',($cl?'Reçus : ':'Versés : ').ar($m),-$m],'remboursement'=>[6,'Remboursement','Remboursé : '.ar($m),+$m],'correction'=>[7,'Correction (crédit)','Crédit : '.ar($m),-$m]][$v['type']];
@@ -79,14 +79,18 @@ class Compte {   // compte individuel d'un client ou d'un fournisseur : journal 
     if(!Database::val('SELECT id FROM commandes WHERE id=? AND tiers_id=?',[$cid,$tid])) throw new Exception('Commande introuvable');
     Database::run('UPDATE commandes SET statut=?,annule_motif=? WHERE id=?',[$statut,$statut==='annulee'?$motif:null,$cid]); }
   static function chargement($tid,$p,$uid){ $t=Tiers::find($tid); if(!$t||$t['occasionnel']) throw new Exception('Compte introuvable'); $type=$t['type']==='client'?'vente':'achat';
+    if($t['categorie']!==($t['type']==='client'?'riz_blanc':'paddy')) throw new Exception($t['type']==='client'?'Les chargements concernent les clients « Vente de riz blanc » (modifiez la catégorie de la fiche si besoin)':'Les chargements concernent les fournisseurs « Achat de paddy » (modifiez la catégorie de la fiche si besoin)');
     $pid=(int)($p['produit_id']??0); $kg=self::enKg($pid,$p['qte']??0,$p['unite']??'base'); $prix=round((float)($p['prix']??0),2); $conf=!empty($p['a_confirmer']); $ps=round((float)($p['prix_surplus']??0),2);
-    $cid=(int)($p['commande_id']??0)?:null; $lignes=[['produit_id'=>$pid,'qte'=>$kg,'prix'=>$conf?0:$prix,'unite'=>'base']];
+    $cid=(int)($p['commande_id']??0)?:null; if($conf&&$prix<=0){ $prix=self::dernierPrix($pid,$type); if($prix<=0) throw new Exception('Aucun prix antérieur pour ce produit : indiquez un prix provisoire'); }   // prix à confirmer : dernier prix connu, modifiable ensuite par « Confirmer le prix »
+    $lignes=[['produit_id'=>$pid,'qte'=>$kg,'prix'=>$prix,'unite'=>'base']];
     if($cid){ $c=Database::one('SELECT * FROM commandes WHERE id=? AND tiers_id=?',[$cid,$tid]); if(!$c) throw new Exception('Commande introuvable');
       if(!$conf&&$ps>0&&$c['produit_id']==$pid){ $ch=(float)Database::val("SELECT COALESCE(SUM(l.qte),0) FROM transaction_lignes l JOIN transactions t ON t.id=l.transaction_id WHERE t.commande_id=? AND t.statut='valide' AND l.produit_id=?",[$cid,$pid]);
         $rest=max(0,$c['qte']-$ch); if($kg>$rest&&$rest>0) $lignes=[['produit_id'=>$pid,'qte'=>$rest,'prix'=>$prix,'unite'=>'base'],['produit_id'=>$pid,'qte'=>round($kg-$rest,2),'prix'=>$ps,'unite'=>'base']];
         elseif($rest<=0) $lignes[0]['prix']=$ps; } }
     if(!$conf&&$prix<=0) throw new Exception('Indiquez le prix (ou cochez « prix à confirmer »)');
     Transaction::create($type,['tiers_id'=>$tid,'date'=>$p['date']??'','lignes'=>$lignes,'paye'=>0],['sans_echeance'=>true,'commande_id'=>$cid,'a_confirmer'=>$conf,'validation_fin'=>0,'solde_cumulatif'=>true]); }
+  static function dernierPrix($pid,$type){ return (float)Database::val("SELECT l.prix FROM transaction_lignes l JOIN transactions t ON t.id=l.transaction_id WHERE l.produit_id=? AND t.type=? AND t.statut='valide' AND t.prix_a_confirmer=0 AND l.prix>0 ORDER BY t.date DESC,t.id DESC LIMIT 1",[$pid,$type]); }
+  static function aValider(){ return (int)Database::val("SELECT COUNT(*) FROM transactions WHERE statut='valide' AND validation_fin=0"); }
   static function frais($tid,$p,$uid){ $t=Tiers::find($tid); if(!$t||$t['occasionnel']) throw new Exception('Compte introuvable');
     $lib=($p['nature']??'')==='docker'?'Frais de docker/manutention':'Autre frais : '.trim($p['libelle']??''); $m=round((float)($p['montant']??0),2); $d=trim($p['date']??'');
     if(($p['nature']??'')!=='docker'&&trim($p['libelle']??'')==='') throw new Exception('Précisez le libellé du frais'); if($m<=0||!strtotime($d)) throw new Exception('Montant et date sont obligatoires');

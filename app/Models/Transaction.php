@@ -18,9 +18,10 @@ class Transaction {
       if($ch==='autre'){
         if($mode!=='especes'||$mt-$pay>0.001) throw new Exception('« Autre » paie la totalité, en espèces uniquement');
         $tid=Database::val('SELECT id FROM tiers WHERE occasionnel=1 AND type=?',[$tt]);
-        if(!$tid) $tid=Database::run("INSERT INTO tiers(nom,type,occasionnel) VALUES('Autre',?,1)",[$tt]);
+        if(!$tid) $tid=Database::run("INSERT INTO tiers(nom,type,categorie,occasionnel) VALUES('Autre',?,?,1)",[$tt,$tt==='client'?'vente_simple':'achat_simple']);
       } else { $tid=Database::val('SELECT id FROM tiers WHERE id=? AND type=? AND occasionnel=0',[(int)$ch,$tt]);
-        if(!$tid) throw new Exception('Choisissez un '.$tt.' enregistré ou « Autre »'); }
+        if(!$tid) throw new Exception('Choisissez un '.$tt.' enregistré ou « Autre »');
+        if(empty($opts['solde_cumulatif']) && Database::val('SELECT categorie FROM tiers WHERE id=?',[$tid])!==($tt==='client'?'vente_simple':'achat_simple')) throw new Exception('Ce compte relève d\'une autre catégorie : utilisez son journal (Crédits clients / Comptes fournisseurs)'); }
       $ech=($p['echeance']??'')?:null; if($mt-$pay>0.001&&!$ech&&empty($opts['sans_echeance'])) throw new Exception("Indiquez l'échéance du solde restant");
       $pl=Database::one("SELECT plafond_credit,(SELECT COALESCE(SUM(montant-paye),0) FROM transactions WHERE tiers_id=tiers.id AND statut='valide') e FROM tiers WHERE id=?",[$tid]);
       $enc=!empty($opts['solde_cumulatif'])?Compte::solde($tid):$pl['e'];
