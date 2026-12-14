@@ -15,3 +15,14 @@ Options : `--reset` (tout effacer et réinstaller, sauvegarde automatique avant)
 
 ## Rôles
 administrateur (tout) · comptable (achats, ventes, caisse, clients, employés) · stockage (usinage, stock) · convoyeur (site transport).
+
+## Site Actionnaires (admin.atesou.uk)
+Ce site exploite les mêmes données (lecture de gestion, écritures dans gestion.caisse). `--reset` refuse de s'exécuter si la base `actionnaires` existe, pour ne pas désynchroniser les comptes des actionnaires de la caisse commune.
+
+## Version 1.1 — comptes clients et fournisseurs
+Mise à niveau d'une installation 1.0 en une commande, données conservées (sauvegarde automatique avant) :
+```
+unzip -o rizerie-final-v1.1.zip -d /tmp && sudo bash /tmp/rizerie/install.sh --upgrade
+```
+Nouveautés : commandes avec avance, chargements (stock sorti immédiatement), versements et paiements au niveau du compte, journal individuel avec « Reste » cumulatif (clients et fournisseurs), page « Crédits clients » (tableau de bord) et « Comptes fournisseurs », frais de docker/autres frais, achats au prix à confirmer, corrections et remboursements tracés, impression du registre.
+Test de réception sans base : `docker compose exec web2 php /var/www/html/bin/test_registre.php`.

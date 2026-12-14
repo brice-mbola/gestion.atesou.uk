@@ -13,3 +13,5 @@ function qte_fmt($q,$sym,$cn=null,$cq=null){   // quantité en unité de base (k
   $f=function($x){ return rtrim(rtrim(number_format((float)$x,2,',',' '),'0'),','); }; $s=$f($q).' '.$sym;
   if($cn&&$cq>0&&$q>=$cq-0.00001){ $n=(int)floor($q/$cq+1e-9); $r=round($q-$n*$cq,2); $s.=' ('.$n.' '.($n>1?$cn.'s':$cn).($r>0.001?' + '.$f($r).' '.$sym:'').')'; }
   return $s; }
+function ar($n){ return number_format((float)$n,0,',',' ').' Ar'; }
+function num($x){ return rtrim(rtrim(number_format((float)$x,2,',',' '),'0'),','); }

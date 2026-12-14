@@ -3,15 +3,15 @@ class Transaction {
   const RESUME = 'COALESCE((SELECT GROUP_CONCAT(p.nom SEPARATOR ", ") FROM transaction_lignes l JOIN produits p ON p.id=l.produit_id WHERE l.transaction_id=t.id),t.libelle)';
   static function numero($type,$date,$id){ return ($type==='vente'?'F':'A').'-'.substr($date,0,4).'-'.str_pad($id,5,'0',STR_PAD_LEFT); }
   static function withNumero($rows){ foreach($rows as &$r) $r['numero']=self::numero($r['type'],$r['date'],$r['id']); return $rows; }
-  static function create($type,$p){
+  static function create($type,$p,$opts=[]){
     $tt=$type==='vente'?'client':'fournisseur'; $d=$p['date']??''; $mode=mode_ok($p['mode']??''); $pay=(float)($p['paye']??0); $lines=[];
     foreach(($p['lignes']??[]) as $l){ $pid=(int)($l['produit_id']??0); $q=(float)($l['qte']??0); $pr=(float)($l['prix']??0);
       if($pid>0&&($l['unite']??'base')==='cond'){ $cq=(float)Database::val('SELECT cond_qte FROM produits WHERE id=?',[$pid]); if($cq<=0) throw new Exception("Ce produit n'a pas de conditionnement"); $q=round($q*$cq,2); }
-      if($q==0&&$pr==0) continue; if($pid<=0||$q<=0||$pr<0) throw new Exception('Ligne invalide : produit, quantité supérieure à 0 et prix requis');
+      if($pid>0&&($l['unite']??'')==='tonne'){ $q=round($q*1000,2); } if($q==0&&$pr==0) continue; if($pid<=0||$q<=0||$pr<0) throw new Exception('Ligne invalide : produit, quantité supérieure à 0 et prix requis');
       $lines[]=['pid'=>$pid,'q'=>$q,'pr'=>$pr,'m'=>round($q*$pr,2)]; }
     if(!$lines) throw new Exception('Ajoutez au moins un produit'); if(!strtotime($d)) throw new Exception('Date invalide');
     $mt=round(array_sum(array_column($lines,'m')),2); if($pay<0||$pay>$mt+0.001) throw new Exception('Le montant payé dépasse le total');
-    return Database::tx(function() use($type,$tt,$d,$mode,$pay,$lines,$mt,$p){
+    return Database::tx(function() use($type,$tt,$d,$mode,$pay,$lines,$mt,$p,$opts){
       if($type==='vente'){ $need=[]; foreach($lines as $l) $need[$l['pid']]=($need[$l['pid']]??0)+$l['q'];
         foreach($need as $pid=>$q) if(Stock::level($pid,true)<$q) throw new Exception('Stock insuffisant pour '.Produit::name($pid)); }
       $ch=$p['tiers_id']??'';
@@ -21,21 +21,22 @@ class Transaction {
         if(!$tid) $tid=Database::run("INSERT INTO tiers(nom,type,occasionnel) VALUES('Autre',?,1)",[$tt]);
       } else { $tid=Database::val('SELECT id FROM tiers WHERE id=? AND type=? AND occasionnel=0',[(int)$ch,$tt]);
         if(!$tid) throw new Exception('Choisissez un '.$tt.' enregistré ou « Autre »'); }
-      $ech=($p['echeance']??'')?:null; if($mt-$pay>0.001&&!$ech) throw new Exception("Indiquez l'échéance du solde restant");
+      $ech=($p['echeance']??'')?:null; if($mt-$pay>0.001&&!$ech&&empty($opts['sans_echeance'])) throw new Exception("Indiquez l'échéance du solde restant");
       $pl=Database::one("SELECT plafond_credit,(SELECT COALESCE(SUM(montant-paye),0) FROM transactions WHERE tiers_id=tiers.id AND statut='valide') e FROM tiers WHERE id=?",[$tid]);
-      if($pl['plafond_credit']>0 && $pl['e']+$mt-$pay>$pl['plafond_credit']+0.001) throw new Exception('Plafond de crédit dépassé : '.nb($pl['e']).' déjà dû, plafond '.nb($pl['plafond_credit']));
-      $id=Database::run('INSERT INTO transactions(type,date,tiers_id,montant,paye,echeance) VALUES(?,?,?,?,?,?)',[$type,$d,$tid,$mt,$pay,$ech]);
+      $enc=!empty($opts['solde_cumulatif'])?Compte::solde($tid):$pl['e'];
+      if($pl['plafond_credit']>0 && $enc+$mt-$pay>$pl['plafond_credit']+0.001) throw new Exception('Plafond de crédit dépassé : '.nb($enc).' déjà dû, plafond '.nb($pl['plafond_credit']));
+      $id=Database::run('INSERT INTO transactions(type,date,tiers_id,montant,paye,echeance,commande_id,prix_a_confirmer,validation_fin) VALUES(?,?,?,?,?,?,?,?,?)',[$type,$d,$tid,$mt,$pay,$ech,$opts['commande_id']??null,!empty($opts['a_confirmer'])?1:0,isset($opts['validation_fin'])?(int)$opts['validation_fin']:1]);
       foreach($lines as $l){ Database::run('INSERT INTO transaction_lignes(transaction_id,produit_id,qte,prix,montant) VALUES(?,?,?,?,?)',[$id,$l['pid'],$l['q'],$l['pr'],$l['m']]);
         Stock::move($l['pid'],$type==='achat'?$l['q']:-$l['q'],$type,$id,$d); }
       if($pay>0) Database::run('INSERT INTO paiements(transaction_id,date,montant,mode,reference) VALUES(?,?,?,?,?)',[$id,$d,$pay,$mode,trim($p['reference']??'')?:null]);
-      return $id; }); }
+      Compte::recalcul((int)$tid); return $id; }); }
   static function pay($id,$m,$mode,$ref){
     Database::tx(function() use($id,$m,$mode,$ref){
       $r=Database::one('SELECT montant,paye,statut FROM transactions WHERE id=? FOR UPDATE',[$id]);
       if(!$r||$r['statut']!=='valide') throw new Exception('Opération introuvable ou annulée');
       if($m<=0||$m>$r['montant']-$r['paye']+0.001) throw new Exception('Paiement invalide');
       Database::run('INSERT INTO paiements(transaction_id,date,montant,mode,reference) VALUES(?,CURDATE(),?,?,?)',[$id,$m,mode_ok($mode),$ref?:null]);
-      Database::run('UPDATE transactions SET paye=paye+? WHERE id=?',[$m,$id]); }); }
+      Database::run('UPDATE transactions SET paye=paye+? WHERE id=?',[$m,$id]); Compte::recalcul((int)Database::val('SELECT tiers_id FROM transactions WHERE id=?',[$id])); }); }
   static function cancel($id,$motif,$uid){
     $motif=trim($motif); if($motif==='') throw new Exception("Le motif d'annulation est obligatoire");
     Database::tx(function() use($id,$motif,$uid){
@@ -48,7 +49,7 @@ class Transaction {
         Stock::move($l['produit_id'],$t['type']==='achat'?-$l['q']:$l['q'],'annulation',$id,$today,$lib,$uid); }
       foreach(Database::all('SELECT mode,SUM(montant) m FROM paiements WHERE transaction_id=? GROUP BY mode',[$id]) as $p)
         Database::run('INSERT INTO caisse(date,type,montant,motif,user_id,mode) VALUES(?,?,?,?,?,?)',[$today,$t['type']==='vente'?'sortie':'entree',$p['m'],$lib,$uid,$p['mode']]);
-      Database::run("UPDATE transactions SET statut='annule',annule_le=NOW(),annule_par=?,annule_motif=? WHERE id=?",[$uid,$motif,$id]); }); }
+      Database::run("UPDATE transactions SET statut='annule',annule_le=NOW(),annule_par=?,annule_motif=? WHERE id=?",[$uid,$motif,$id]); Compte::recalcul((int)$t['tiers_id']); }); }
   static function find($id){
     $t=Database::one('SELECT t.*,x.nom tiers,x.telephone,x.adresse,x.occasionnel FROM transactions t JOIN tiers x ON x.id=t.tiers_id WHERE t.id=?',[$id]); if(!$t) return null;
     $t['numero']=self::numero($t['type'],$t['date'],$t['id']);

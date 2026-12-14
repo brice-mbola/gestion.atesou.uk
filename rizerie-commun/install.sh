@@ -5,11 +5,12 @@
 #    (rien)       installation neuve : refuse de continuer si des tables existent déjà
 #    --reset      tout effacer et réinstaller à zéro (sauvegarde automatique avant)
 #    --code-only  mise à jour du code uniquement (aucune base touchée)
+#    --upgrade    mise à niveau 1.0 -> 1.1 : sauvegarde, une seule opération sur la base gestion, puis code (données conservées)
 # =============================================================================
 set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MODE=install; STACK=/srv/docker/apache-php-mysql
-for a in "$@"; do case "$a" in --reset) MODE=reset;; --code-only) MODE=code;; *) STACK="$a";; esac; done
+for a in "$@"; do case "$a" in --reset) MODE=reset;; --code-only) MODE=code;; --upgrade) MODE=upgrade;; *) STACK="$a";; esac; done
 say(){ printf '\n== %s\n' "$*"; }
 die(){ printf '\nERREUR : %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null || die "Docker est introuvable."
@@ -45,6 +46,24 @@ finish_code(){
   if [ "$(id -u)" = 0 ]; then chown -R www-data:www-data www2 www3; else echo "(non-root : pensez à : sudo chown -R www-data:www-data www2 www3)"; fi
 }
 
+if [ "$MODE" = upgrade ]; then
+  say "Mise à niveau vers la version $(cat "$SRC/VERSION") (données conservées)"
+  GP=$(envget GESTION_DB_PASSWORD); [ -n "$GP" ] || die "GESTION_DB_PASSWORD est absent de .env"
+  g(){ docker compose exec -T -e MYSQL_PWD="$GP" db mysql -u gestionuser gestion "$@"; }
+  docker compose up -d db >/dev/null
+  for i in $(seq 1 45); do g -N -B -e "SELECT 1" >/dev/null 2>&1 && break; sleep 2; [ "$i" = 45 ] && die "MySQL ne répond pas après 90 secondes : consultez 'docker compose logs db'. Rien n'a été modifié."; done
+  BK="${HOME:-/root}/gestion_avant_mise_a_niveau_$(date +%F_%H%M).sql"
+  docker compose exec -T -e MYSQL_PWD="$GP" db mysqldump -u gestionuser --single-transaction --no-tablespaces gestion > "$BK" || die "La sauvegarde a échoué : arrêt, rien n'a été modifié."
+  tail -1 "$BK" | grep -q "Dump completed" || die "La sauvegarde est incomplète : arrêt, rien n'a été modifié."
+  echo "Sauvegarde : $BK"
+  V=$(g -N -B -e "SELECT valeur FROM parametres WHERE cle='version'" 2>/dev/null || true)
+  if [ -z "$V" ]; then g < "$SRC/database/upgrade_1_1.sql"; echo "Base gestion mise à niveau (1.0.0 -> 1.1.0)."; else echo "Base gestion déjà en version $V : aucune modification."; fi
+  deploy_code gestion www2; deploy_code transport www3; finish_code
+  docker compose up -d >/dev/null; sleep 5
+  echo "Contrôle des connexions :"; docker compose exec -T web2 php /var/www/html/bin/check.php; docker compose exec -T web3 php /var/www/html/bin/check.php
+  say "Terminé : version $(cat "$SRC/VERSION") en service."; exit 0
+fi
+
 if [ "$MODE" = code ]; then
   say "2/2 Mise à jour du code (bases inchangées)"
   deploy_code gestion www2; deploy_code transport www3; finish_code
@@ -68,6 +87,9 @@ say "4/7 Bases de données"
 N=$(q "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema IN ('gestion','transport','employes');")
 if [ "$N" -gt 0 ]; then
   [ "$MODE" = reset ] || die "Des tables existent déjà ($N). Pour tout réinstaller à zéro : sudo bash install.sh --reset  (une sauvegarde est faite avant). Pour mettre à jour le code seulement : --code-only."
+  if [ -n "$(q "SELECT schema_name FROM information_schema.schemata WHERE schema_name='actionnaires';")" ] && [ "${FORCE_RESET_WITH_ACTIONNAIRES:-}" != 1 ]; then
+    die "Une base 'actionnaires' existe (site admin.atesou.uk). Ses apports, retraits, dividendes et charges sont liés à gestion.caisse : effacer gestion la rendrait incohérente. Sauvegardez-la et décidez d'abord de son sort. Pour forcer malgré tout : FORCE_RESET_WITH_ACTIONNAIRES=1 sudo -E bash install.sh --reset"
+  fi
   EXIST=$(q "SELECT GROUP_CONCAT(schema_name SEPARATOR ' ') FROM information_schema.schemata WHERE schema_name IN ('gestion','transport','employes');")
   BK="${HOME:-/root}/rizerie_sauvegarde_$(date +%F_%H%M).sql"
   docker compose exec -T -e MYSQL_PWD="$RP" db mysqldump -u root --single-transaction --no-tablespaces --databases $EXIST > "$BK"

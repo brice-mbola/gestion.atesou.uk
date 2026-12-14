@@ -8,7 +8,7 @@ class Auth {
     usleep(600000); return false; }
   static function logout(){ $_SESSION=[]; session_destroy(); }
   static function menu(){ $m=[]; if(!self::user()) return $m; $m['dashboard/index']='Tableau de bord';
-    if(self::can(['comptable'])){ $m['transaction/achat']='Achats'; $m['transaction/vente']='Ventes'; $m['caisse/index']='Caisse'; $m['echeance/index']='Échéances'; $m['tiers/index']='Clients / Fournisseurs'; $m['produit/index']='Produits'; $m['employe/index']='Employés'; }
+    if(self::can(['comptable'])){ $m['transaction/achat']='Achats'; $m['transaction/vente']='Ventes'; $m['caisse/index']='Caisse'; $m['echeance/index']='Échéances'; $m['tiers/index']='Clients / Fournisseurs'; $m['produit/index']='Produits'; $m['compte/clients']='Crédits clients'; $m['compte/fournisseurs']='Comptes fournisseurs'; $m['employe/index']='Employés'; }
     if(self::can(['stockage'])) $m['usinage/index']='Décorticage';
     if(self::can(['stockage','comptable'])) $m['stock/index']='Stock';
     if(self::can([])) $m['user/index']='Utilisateurs'; return $m; }

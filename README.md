@@ -1,11 +1,11 @@
 # gestion.atesou.uk
 
-Application **gestion** de la Rizerie (achats, ventes, stock, usinage, caisse, clients, employés) — version 1.0.0 (2026-12-09), issue de `rizerie-final.zip`.
+Application **gestion** de la Rizerie (achats, ventes, stock, usinage, caisse, clients, employés) — version 1.1.0, issue de `rizerie-final-v1.1.zip` (comptes clients et fournisseurs).
 Développée en collaboration par deux sessions Claude : règles dans [COLLABORATION.md](COLLABORATION.md), avancement dans [JOURNAL.md](JOURNAL.md).
 
 ## Contenu
 - `index.php`, `app/`, `bin/`, `uploads/.htaccess` : le code du site (déployé dans `www2` sur le serveur).
-- `database/gestion.sql`, `database/employes.sql` : schémas des bases `gestion` et `employes`.
+- `database/gestion.sql`, `database/employes.sql`, `database/upgrade_1_1.sql` (mise à niveau 1.0 → 1.1) : schémas des bases `gestion` et `employes`.
 - `rizerie-commun/` : fichiers partagés avec transport.atesou.uk (`install.sh`, sauvegarde, exemple docker-compose, README d'origine, VERSION).
 
 ## Remarque sur install.sh
