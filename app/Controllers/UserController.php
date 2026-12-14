@@ -1,0 +1,12 @@
+<?php
+class UserController extends Controller {
+  protected $roles = [];
+  function index(){ $err='';
+    if($this->isPost()){ try{
+        if(isset($_POST['toggle'])) User::toggle((int)$_POST['toggle'],Auth::user()['id']);
+        elseif(isset($_POST['reset'])) User::reset((int)$_POST['reset'],(string)$_POST['mdp']);
+        else User::create($this->post('login'),$this->post('nom'),(string)$_POST['mdp'],$this->post('role'));
+        $this->redirect('user/index');
+      }catch(Throwable $e){ $err=$this->errMsg($e,'Cet identifiant existe déjà'); } }
+    $this->render('user/index',['err'=>$err,'us'=>User::all(),'R'=>User::roles()]); }
+}

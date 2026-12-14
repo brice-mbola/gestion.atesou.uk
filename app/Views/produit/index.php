@@ -1,0 +1,10 @@
+<?php $opt=function($sel) use($us){ foreach($us as $u) echo '<option value="'.$u['id'].'"'.($u['id']==$sel?' selected':'').'>'.h($u['nom']).' ('.h($u['symbole']).')</option>'; }; ?>
+<h2>Produits, unités et prix</h2><?php if($err): ?><div class="err"><?=h($err)?></div><?php endif; ?>
+<form method="post" class="card w"><table><tr><th>Produit</th><th>Unité</th><th>Prix d'achat / unité</th><th>Prix de vente / unité</th><th>Conditionnement</th><th>Quantité</th><th>Prix d'achat / cond.</th><th>Prix de vente / cond.</th></tr>
+<?php foreach($ps as $p): ?><tr><td><?=h($p['nom'])?></td><td><?php if($p['categorie']==='riz'): ?><?=h($p['symbole'])?> <small>(fixe)</small><?php else: ?><select name="un[<?=$p['id']?>]"><?php $opt($p['unite_id']); ?></select><?php endif; ?></td>
+<td><input type="number" step="0.01" name="pa[<?=$p['id']?>]" value="<?=$p['prix_achat']?>"></td><td><input type="number" step="0.01" name="pv[<?=$p['id']?>]" value="<?=$p['prix_vente']?>"></td>
+<td><input name="cn[<?=$p['id']?>]" value="<?=h($p['cond_nom'])?>" placeholder="sac, carton" style="width:90px"></td><td><input type="number" step="0.01" min="0" name="cq[<?=$p['id']?>]" value="<?=h($p['cond_qte'])?>" style="width:90px"> <?=h($p['symbole'])?></td>
+<td><?=$p['cond_qte']>0?nb($p['prix_achat']*$p['cond_qte']):'—'?></td><td><?=$p['cond_qte']>0?nb($p['prix_vente']*$p['cond_qte']):'—'?></td></tr><?php endforeach; ?></table>
+<p><button>Enregistrer les unités et les prix</button></p><p><small>Le prix se saisit par unité de base (ex. 2 580 par kg) ; le prix du conditionnement est calculé (ex. 2 580 × 50 kg = 129 000 par sac). Les quantités restent en unité de base : 125 kg s'affiche « 125 kg (2 sacs + 25 kg) », sans décimales.</small></p></form>
+<form method="post" class="card"><b>Nouveau produit PPN</b> <input name="p_nom" placeholder="Nom" required><select name="p_unite"><?php $opt(1); ?></select><button>Ajouter</button></form>
+<form method="post" class="card"><b>Nouvelle unité</b> <input name="u_nom" placeholder="Nom (ex : Bidon 5 L)" required><input name="u_sym" placeholder="Symbole (ex : bidon)" required style="width:110px"><button>Ajouter</button></form>

@@ -1,0 +1,13 @@
+<h2>Décorticage (usinage)</h2><?php if($err): ?><div class="err"><?=h($err)?></div><?php endif; ?>
+<form method="post" class="card"><p>Stock de paddy : <b><?=nb($sp)?> kg</b></p>
+<input type="date" name="date" value="<?=date('Y-m-d')?>" required> Paddy (kg) <input type="number" step="0.01" name="paddy" id="pa" required>
+<p>Riz blanc <input type="number" step="0.01" name="riz" id="ri" required> Son <input type="number" step="0.01" name="son" id="so" required> Brisures <input type="number" step="0.01" name="brisures" id="br" required> Déchets <input type="number" step="0.01" name="dechets" id="de" required></p>
+<p>Rendement : <b id="rd">-</b> <button>Valider l'usinage</button> <small>(proposé : 67,5 % / 9 % / 4 % / 19,5 %, modifiable)</small></p></form>
+<div class="card w"><h3>Rapport <a href="<?=h(u('usinage/index',['per'=>'jour']))?>">jour</a> · <a href="<?=h(u('usinage/index',['per'=>'mois']))?>">mois</a> · <a href="<?=h(u('usinage/index',['per'=>'annee']))?>">année</a></h3><table><tr><th>Période</th><th>Paddy</th><th>Riz blanc</th><th>Son</th><th>Brisures</th><th>Déchets</th><th>Rendement</th></tr>
+<?php foreach($rap as $r): ?><tr><td><?=h($r['p'])?></td><td><?=nb($r['pa'])?></td><td><?=nb($r['ri'])?></td><td><?=nb($r['so'])?></td><td><?=nb($r['br'])?></td><td><?=nb($r['de'])?></td><td><?=$r['r']?> %</td></tr><?php endforeach; ?></table></div>
+<div class="card w"><h3>Historique</h3><table><tr><th>Date</th><th>Paddy</th><th>Riz blanc</th><th>Son</th><th>Brisures</th><th>Déchets</th><th>Rendement</th><th>Statut</th></tr>
+<?php foreach($rows as $r): ?><tr<?=$r['statut']==='annule'?' class="late"':''?>><td><?=h($r['date'])?></td><td><?=nb($r['paddy'])?></td><td><?=nb($r['riz'])?></td><td><?=nb($r['son'])?></td><td><?=nb($r['brisures'])?></td><td><?=nb($r['dechets'])?></td><td><?=$r['rendement']?> %</td>
+<td><?php if($r['statut']==='annule'): ?>Annulé : <?=h($r['annule_motif'])?><?php else: ?><form method="post" action="<?=h(u('usinage/annuler'))?>" style="margin:0" onsubmit="return confirm('Annuler cet usinage ?')"><input type="hidden" name="id" value="<?=$r['id']?>"><input name="motif" placeholder="Motif" required style="width:110px"><button style="background:#c0392b">Annuler</button></form><?php endif; ?></td></tr><?php endforeach; ?></table></div>
+<script>var $=function(i){return document.getElementById(i)},P=[['ri',.675],['so',.09],['br',.04],['de',.195]];
+$('pa').oninput=function(){P.forEach(function(x){$(x[0]).value=(this.value*x[1]).toFixed(2)}.bind(this));r()};
+['ri','so','br','de'].forEach(function(i){$(i).oninput=r});function r(){var p=+$('pa').value;$('rd').textContent=p?((+$('ri').value/p*100).toFixed(1)+' %'):'-'}</script>

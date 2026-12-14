@@ -1,0 +1,11 @@
+<?php $reste=max(0,$e['salaire_base']-$r['verse']); ?>
+<h2><?php if($e['photo']): ?><img src="uploads/employes/<?=h($e['photo'])?>" alt="" style="height:60px;width:60px;object-fit:cover;border-radius:50%;vertical-align:middle"> <?php endif; ?><?=h($e['nom'])?> <small><?=h($e['poste'])?></small> <a href="<?=h(u('employe/index'))?>" style="font-size:.6em">Retour</a></h2>
+<?php if($err): ?><div class="err"><?=h($err)?></div><?php endif; ?>
+<div class="card"><?=h($e['telephone'])?> · <?=h($e['adresse'])?> · embauché le <?=h($e['date_embauche']?:'—')?><br>Salaire mensuel : <b><?=nb($e['salaire_base'])?></b> · Mois en cours : versé <b><?=nb($r['verse'])?></b> · primes <?=nb($r['primes'])?> · <b>reste à payer : <?=nb($reste)?></b></div>
+<form method="post" class="card"><b>Paiement (sortie de la caisse de gestion)</b>
+<select name="type"><option value="salaire">Salaire</option><option value="avance">Avance</option><option value="prime">Prime</option></select>
+<input type="month" name="periode" value="<?=date('Y-m')?>" required title="Mois concerné"><input type="date" name="date" value="<?=date('Y-m-d')?>" required>
+<input type="number" step="0.01" min="0.01" name="montant" value="<?=number_format($reste,2,'.','')?>" required><select name="mode"><?php mode_options(); ?></select><input name="reference" placeholder="Réf." style="width:90px"><button>Payer</button></form>
+<div class="card w"><table><tr><th>Date</th><th>Mois</th><th>Type</th><th>Mode</th><th>Montant</th><th>Statut</th><th></th></tr>
+<?php foreach($rows as $p): $ann=$p['statut']==='annule'; ?><tr<?=$ann?' class="late"':''?>><td><?=h($p['date'])?></td><td><?=h($p['periode'])?></td><td><?=h($p['type'])?></td><td><?=h(modes()[$p['mode']]??$p['mode'])?><?=$p['reference']?' · '.h($p['reference']):''?></td><td><?=nb($p['montant'])?></td><td><?=$ann?'Annulé : '.h($p['annule_motif']):'Valide'?></td>
+<td><?php if(!$ann): ?><form method="post" style="margin:0" onsubmit="return confirm('Annuler ce paiement ? Le montant revient en caisse.')"><input name="motif" placeholder="Motif" required style="width:110px"><button name="annuler" value="<?=$p['id']?>" style="background:#c0392b">Annuler</button></form><?php endif; ?></td></tr><?php endforeach; ?></table></div>
