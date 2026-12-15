@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2026-12-15 — Claude A (8)
+- 1.2.4 : module Suivi GPS Traccar (transport 1.2.3), paquet de l'utilisateur relu et corrigé (clé étrangère de la migration, erreurs génériques, UTC, km/h, SRI) ; install.sh crée la table GPS.
+
 ### 2026-12-15 — Claude A (7)
 - 1.2.3 : correction du double compte de l'avance client (transport 1.2.2) + conversion des avances déjà validées dans install.sh. Admin V4.3 lit les soldes signés.
 

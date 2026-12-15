@@ -76,6 +76,18 @@ if [ "$MODE" = upgrade ]; then
       echo "Sauvegarde transport : $BT"; t < "$SRC/database/upgrade_transport_1_2.sql"; echo "Base transport mise à niveau (tonnage, tarif, avance)."
     elif [ "$NC" = "1" ]; then echo "Base transport déjà à jour."; else echo "ATTENTION : base transport illisible ($NC) : mise à niveau non faite."; fi
   fi
+  # module GPS Traccar (transport 1.2.3) : table transport_gps_devices, créée une seule fois (la base transport est sauvegardée avant)
+  if [ -n "$TP" ] && [ -f "$SRC/database/upgrade_transport_gps.sql" ]; then
+    t(){ docker compose exec -T -e MYSQL_PWD="$TP" db mysql -u transportuser transport "$@"; }
+    NG=$(t -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='transport' AND table_name='transport_gps_devices'" 2>/dev/null || echo x)
+    if [ "$NG" = "0" ]; then
+      BG="${HOME:-/root}/transport_avant_gps_$(date +%F_%H%M).sql"
+      docker compose exec -T -e MYSQL_PWD="$TP" db mysqldump -u transportuser --single-transaction --no-tablespaces transport > "$BG" || die "La sauvegarde de la base transport a échoué : arrêt."
+      tail -1 "$BG" | grep -q "Dump completed" || die "La sauvegarde de la base transport est incomplète : arrêt."
+      echo "Sauvegarde transport : $BG"; t < "$SRC/database/upgrade_transport_gps.sql"; echo "Base transport : module GPS ajouté (table transport_gps_devices)."
+    elif [ "$NG" = "1" ]; then echo "Module GPS : table déjà présente."; else echo "ATTENTION : base transport illisible ($NG) : module GPS non installé."; fi
+    if ! grep -q "TRACCAR_API_URL" docker-compose*.yml 2>/dev/null; then echo "GPS : définissez TRACCAR_API_URL, TRACCAR_API_USER et TRACCAR_API_PASSWORD pour le service web3 (voir README, section 1.2.4) ; sans cela la page Suivi GPS affiche « Service GPS indisponible »."; fi
+  fi
   # avances de clients déjà validées (transport) : conversion en correction de solde, sans double compte de caisse (idempotent)
   RP=$(envget MYSQL_ROOT_PASSWORD)
   if [ -n "$RP" ] && [ -f "$SRC/database/upgrade_avance_1_2_3.sql" ]; then
