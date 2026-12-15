@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2026-12-15 — Claude A (6)
+- Branche `claude-a/gestion-1.2.2` : solde signé unique client/fournisseur (plus de plancher à zéro, vocabulaire « solde »), surpaiement accepté, menu CSS corrigé (voir versions/v1.2.2/CHANGEMENTS.md). Transport 1.2.1 : même menu, « Soldes clients ».
+
 ### 2026-12-15 — Claude A (5)
 - Branche `claude-a/gestion-1.2.1` : menu téléphone, page unique Clients et fournisseurs, vente/achat riz blanc et paddy directs, conversion client/fournisseur, échéances regroupées (voir versions/v1.2.1/CHANGEMENTS.md). Transport 1.2 dans le dépôt transport.atesou.uk.
 - Zip : rizerie-v1.2.1.zip. On reste en 1.2.x tant que les catégories client/fournisseur ne sont pas terminées.

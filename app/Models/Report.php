@@ -12,7 +12,7 @@ class Report {
       'Ventes du jour'=>nb($v("SELECT SUM(montant) FROM transactions WHERE type='vente' AND statut='valide' AND (libelle IS NULL OR libelle<>'Solde initial') AND date=CURDATE()")),
       'Recettes du jour (encaissé)'=>$enc('vente'),'Dépenses du jour (décaissé)'=>$enc('achat'),
       'Caisse espèces'=>nb(Caisse::solde('especes')),'Caisse virtuelle'=>nb(Caisse::solde('virtuelle')),
-      'Crédits clients'=>nb($v("SELECT SUM(montant-paye) FROM transactions WHERE type='vente' AND statut='valide'")),
-      'Dettes fournisseurs'=>nb($v("SELECT SUM(montant-paye) FROM transactions WHERE type='achat' AND statut='valide'")),
-      'Crédits en retard'=>nb($v("SELECT SUM(montant-paye) FROM transactions WHERE statut='valide' AND montant-paye>0.001 AND echeance<CURDATE()"))]+$prod; }
+      'Solde clients'=>nb(Tiers::totalSoldes('client')),
+      'Solde fournisseurs'=>nb(Tiers::totalSoldes('fournisseur')),
+      'Soldes en retard'=>nb($v("SELECT SUM(montant-paye) FROM transactions WHERE statut='valide' AND montant-paye>0.001 AND echeance<CURDATE()"))]+$prod; }
 }

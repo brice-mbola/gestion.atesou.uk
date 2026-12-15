@@ -6,4 +6,4 @@
 <?php endforeach; ?>
 <tr><th>Total</th><th></th><th><?=h(qte_fmt($tc,'kg'))?></th><th><?=ar($tf)?></th><th><?=ar($tr)?></th><th><?=ar($ts)?></th><th></th></tr></table>
 <?php if(!$rows): ?><p>Aucun compte trouvé.</p><?php endif; ?>
-<small>Solde positif = <?=$type==='client'?'le client doit à la rizerie':'la rizerie doit au fournisseur'?> ; négatif = <?=$type==='client'?'le client dispose d\'un crédit':'le fournisseur a reçu une avance supérieure à ses chargements'?>. Cliquez sur une ligne pour ouvrir le journal.</small></div>
+<small>Solde positif = <?=$type==='client'?'il nous doit':'nous lui devons'?> ; négatif = <?=$type==='client'?'nous lui devons':'il nous doit'?>. Cliquez sur une ligne pour ouvrir le journal.</small></div>

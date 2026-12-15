@@ -24,8 +24,8 @@ class Transaction {
         if(empty($opts['solde_cumulatif']) && Database::val('SELECT categorie FROM tiers WHERE id=?',[$tid])!==($tt==='client'?'vente_simple':'achat_simple')) throw new Exception('Ce compte relève d\'une autre catégorie : utilisez son journal (Crédits clients / Comptes fournisseurs)'); }
       $ech=($p['echeance']??'')?:null; if($mt-$pay>0.001&&!$ech&&empty($opts['sans_echeance'])) throw new Exception("Indiquez l'échéance du solde restant");
       $pl=Database::one("SELECT plafond_credit,(SELECT COALESCE(SUM(montant-paye),0) FROM transactions WHERE tiers_id=tiers.id AND statut='valide') e FROM tiers WHERE id=?",[$tid]);
-      $enc=!empty($opts['solde_cumulatif'])?Compte::solde($tid):$pl['e'];
-      if($pl['plafond_credit']>0 && $enc+$mt-$pay>$pl['plafond_credit']+0.001) throw new Exception('Plafond de crédit dépassé : '.nb($enc).' déjà dû, plafond '.nb($pl['plafond_credit']));
+      $enc=Compte::solde($tid);   // solde signé : un solde négatif (avance) réduit l'encours
+      if($pl['plafond_credit']>0 && $enc+$mt-$pay>$pl['plafond_credit']+0.001) throw new Exception('Plafond de crédit dépassé : Solde actuel '.nb($enc).', plafond '.nb($pl['plafond_credit']));
       $id=Database::run('INSERT INTO transactions(type,date,tiers_id,montant,paye,echeance,commande_id,prix_a_confirmer,validation_fin) VALUES(?,?,?,?,?,?,?,?,?)',[$type,$d,$tid,$mt,$pay,$ech,$opts['commande_id']??null,!empty($opts['a_confirmer'])?1:0,isset($opts['validation_fin'])?(int)$opts['validation_fin']:1]);
       foreach($lines as $l){ Database::run('INSERT INTO transaction_lignes(transaction_id,produit_id,qte,prix,montant) VALUES(?,?,?,?,?)',[$id,$l['pid'],$l['q'],$l['pr'],$l['m']]);
         Stock::move($l['pid'],$type==='achat'?$l['q']:-$l['q'],$type,$id,$d); }
@@ -73,6 +73,6 @@ class Transaction {
     uasort($g,function($a,$b){ return [$a['echeance']===null,$a['echeance'],$a['tiers']]<=>[$b['echeance']===null,$b['echeance'],$b['tiers']]; }); return array_values($g); }
   static function payGroup($tid,$m,$mode,$ref,$uid){ $m=round($m,2);
     $tot=(float)Database::val("SELECT COALESCE(SUM(montant-paye),0) FROM transactions WHERE tiers_id=? AND statut='valide' AND montant-paye>0.001",[$tid]);
-    if($m<=0) throw new Exception('Montant invalide'); if($m>$tot+0.001) throw new Exception('Le montant dépasse le total restant ('.nb($tot).'). Pour une avance, utilisez le journal du compte.');
+    if($m<=0) throw new Exception('Montant invalide');   // un montant supérieur au dû est accepté : le surplus reste sur le compte (solde négatif)
     Compte::versement($tid,['type'=>'paiement','montant'=>$m,'date'=>date('Y-m-d'),'mode'=>$mode,'reference'=>$ref],$uid); }
 }

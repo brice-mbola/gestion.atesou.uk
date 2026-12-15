@@ -7,7 +7,7 @@ class Compte {   // compte individuel d'un client ou d'un fournisseur : journal 
   static function allouer(array $tx,$pool){   // répartit un crédit (avances, versements) sur les opérations non payées, dans l'ordre chronologique
     $out=[]; $pool=max(0,round($pool,2));
     foreach($tx as $t){ $a=max(0,min($pool,$t['reste'])); $out[$t['id']]=round($a,2); $pool=round($pool-$a,2); } return $out; }
-  static function etat($solde,$type){ if($solde>0.005) return $type==='client'?'Débiteur':'À payer'; if($solde<-0.005) return $type==='client'?'Créditeur':'Crédit fournisseur'; return 'Équilibré'; }
+  static function etat($solde,$type){ if($solde>0.005) return $type==='client'?'Il nous doit':'Nous lui devons'; if($solde<-0.005) return $type==='client'?'Nous lui devons':'Il nous doit'; return 'Soldé'; }   // sens du solde signé : client + = il nous doit ; fournisseur + = nous lui devons
   static function enKg($pid,$q,$u){ $q=(float)$q; if($u==='tonne') return round($q*1000,2);
     if($u==='cond'){ $cq=(float)Database::val('SELECT cond_qte FROM produits WHERE id=?',[$pid]); if($cq<=0) throw new Exception("Ce produit n'a pas de conditionnement"); return round($q*$cq,2); } return round($q,2); }
   // ---------- soldes ----------

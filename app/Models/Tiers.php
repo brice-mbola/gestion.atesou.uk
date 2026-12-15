@@ -14,6 +14,7 @@ class Tiers {
       -COALESCE((SELECT SUM(CASE WHEN v.type='remboursement' THEN -v.montant ELSE v.montant END) FROM versements v WHERE v.tiers_id=x.id AND v.statut='valide'),0) solde
       FROM tiers x WHERE 1=1$w ORDER BY x.type,x.nom",$pr);
     foreach($rows as &$r){ $r['solde']=round($r['solde'],2); $r['etat']=$r['occasionnel']?'Comptant':Compte::etat($r['solde'],$r['type']); } return $rows; }
+  static function totalSoldes($type){ $s=0; foreach(self::listeComptes($type) as $r) if(!$r['occasionnel']) $s+=$r['solde']; return round($s,2); }   // somme algébrique des soldes
   static function suivi($t){ return in_array($t['categorie'],['riz_blanc','paddy']); }   // journal (riz blanc, paddy) ou détail (les autres)
   // Le type (client/fournisseur) ne peut changer que si la fiche n'a, au plus, qu'un solde initial
   static function typeModifiable($id){
