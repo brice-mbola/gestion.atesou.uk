@@ -9,5 +9,5 @@ class Database {
   static function one($sql,$p=[]){ return self::q($sql,$p)->fetch(); }
   static function val($sql,$p=[]){ return self::q($sql,$p)->fetchColumn(); }
   static function run($sql,$p=[]){ self::q($sql,$p); return self::pdo()->lastInsertId(); }
-  static function tx(callable $f){ $d=self::pdo(); $d->beginTransaction(); try{ $r=$f(); $d->commit(); return $r; }catch(Throwable $e){ if($d->inTransaction()) $d->rollBack(); throw $e; } }
+  static function tx(callable $f){ $d=self::pdo(); if($d->inTransaction()) return $f(); $d->beginTransaction(); try{ $r=$f(); $d->commit(); return $r; }catch(Throwable $e){ if($d->inTransaction()) $d->rollBack(); throw $e; } }
 }

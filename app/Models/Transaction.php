@@ -62,5 +62,17 @@ class Transaction {
     return ['p'=>$p,'t'=>$t,'reste'=>$t['montant']-$sofar,'numero'=>'R-'.substr($p['date'],0,4).'-'.str_pad($pid,5,'0',STR_PAD_LEFT)]; }
   static function list($type){ return self::withNumero(Database::all('SELECT t.*,x.nom tiers,'.self::RESUME.' resume FROM transactions t JOIN tiers x ON x.id=t.tiers_id WHERE t.type=? ORDER BY t.id DESC LIMIT 50',[$type])); }
   static function due($f){ $w=in_array($f,['client','fournisseur'])?"AND x.type='$f'":'';
-    return self::withNumero(Database::all("SELECT t.*,x.nom tiers,x.type tt,".self::RESUME." resume FROM transactions t JOIN tiers x ON x.id=t.tiers_id WHERE t.statut='valide' AND t.montant-t.paye>0.001 $w ORDER BY t.echeance IS NULL,t.echeance,t.id")); }
+    return self::withNumero(Database::all("SELECT t.*,x.nom tiers,x.type tt,x.occasionnel,".self::RESUME." resume FROM transactions t JOIN tiers x ON x.id=t.tiers_id WHERE t.statut='valide' AND t.montant-t.paye>0.001 $w ORDER BY t.echeance IS NULL,t.echeance,t.id")); }
+  // Échéances regroupées : une ligne par client / fournisseur (échéance = la plus ancienne), paiement unique réparti sur les opérations les plus anciennes
+  static function dueGroups($f){ $g=[]; $today=date('Y-m-d');
+    foreach(self::due($f) as $r){ if($r['occasionnel']??0) continue; $k=$r['tiers_id'];
+      if(!isset($g[$k])) $g[$k]=['tiers_id'=>$k,'tiers'=>$r['tiers'],'tt'=>$r['tt'],'total'=>0,'n'=>0,'echeance'=>null,'ops'=>[]];
+      $re=round($r['montant']-$r['paye'],2); $g[$k]['total']=round($g[$k]['total']+$re,2); $g[$k]['n']++; $g[$k]['ops'][]=$r+['reste'=>$re];
+      if($r['echeance']&&($g[$k]['echeance']===null||$r['echeance']<$g[$k]['echeance'])) $g[$k]['echeance']=$r['echeance']; }
+    foreach($g as &$x){ $e=$x['echeance']; $x['statut']=!$e?'Sans date':($e<$today?'En retard':($e<=date('Y-m-d',strtotime('+7 days'))?'Cette semaine':'À venir')); } unset($x);
+    uasort($g,function($a,$b){ return [$a['echeance']===null,$a['echeance'],$a['tiers']]<=>[$b['echeance']===null,$b['echeance'],$b['tiers']]; }); return array_values($g); }
+  static function payGroup($tid,$m,$mode,$ref,$uid){ $m=round($m,2);
+    $tot=(float)Database::val("SELECT COALESCE(SUM(montant-paye),0) FROM transactions WHERE tiers_id=? AND statut='valide' AND montant-paye>0.001",[$tid]);
+    if($m<=0) throw new Exception('Montant invalide'); if($m>$tot+0.001) throw new Exception('Le montant dépasse le total restant ('.nb($tot).'). Pour une avance, utilisez le journal du compte.');
+    Compte::versement($tid,['type'=>'paiement','montant'=>$m,'date'=>date('Y-m-d'),'mode'=>$mode,'reference'=>$ref],$uid); }
 }

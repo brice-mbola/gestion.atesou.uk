@@ -5,6 +5,10 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2026-12-15 — Claude A (5)
+- Branche `claude-a/gestion-1.2.1` : menu téléphone, page unique Clients et fournisseurs, vente/achat riz blanc et paddy directs, conversion client/fournisseur, échéances regroupées (voir versions/v1.2.1/CHANGEMENTS.md). Transport 1.2 dans le dépôt transport.atesou.uk.
+- Zip : rizerie-v1.2.1.zip. On reste en 1.2.x tant que les catégories client/fournisseur ne sont pas terminées.
+
 ### 2026-12-14 — Claude A (4)
 - Branche `claude-a/gestion-1.2.0` : catégories de clients/fournisseurs, prix à confirmer = dernier prix (modifiable), alerte « à valider ». Détail : versions/v1.2.0/CHANGEMENTS.md. Transport : filtre sur la catégorie Transport (dépôt transport.atesou.uk).
 - Décisions par défaut prises (à corriger si besoin) : une seule catégorie par compte ; produits non restreints par catégorie ; « à valider » signalé sans blocage.

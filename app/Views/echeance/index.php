@@ -1,10 +1,13 @@
-<?php $tot=['client'=>0,'fournisseur'=>0,'retard'=>0]; $today=date('Y-m-d');
-foreach($rows as $r){ $re=$r['montant']-$r['paye']; $tot[$r['tt']]+=$re; if($r['echeance']&&$r['echeance']<$today) $tot['retard']+=$re; } ?>
+<?php $tot=['client'=>0,'fournisseur'=>0,'retard'=>0];
+foreach($rows as $g){ $tot[$g['tt']]+=$g['total']; if($g['statut']==='En retard') $tot['retard']+=$g['total']; } ?>
 <h2>Échéances de paiement</h2><?php if($err): ?><div class="err"><?=h($err)?></div><?php endif; ?>
 <div class="g"><div class="card k">À recevoir des clients<b><?=nb($tot['client'])?></b></div><div class="card k">À payer aux fournisseurs<b><?=nb($tot['fournisseur'])?></b></div><div class="card k">En retard<b class="late"><?=nb($tot['retard'])?></b></div></div>
-<div class="card w"><p>Afficher : <a href="<?=h(u('echeance/index'))?>">tout</a> · <a href="<?=h(u('echeance/index',['type'=>'client']))?>">clients</a> · <a href="<?=h(u('echeance/index',['type'=>'fournisseur']))?>">fournisseurs</a></p>
-<table><tr><th>Échéance</th><th>Statut</th><th>Tiers</th><th>Opération</th><th>Reste</th><th>Payer</th></tr>
-<?php foreach($rows as $r): $re=$r['montant']-$r['paye'];
- if(!$r['echeance']) $st='Sans date'; elseif($r['echeance']<$today) $st='<span class="late">En retard</span>'; elseif($r['echeance']<=date('Y-m-d',strtotime('+7 days'))) $st='Cette semaine'; else $st='À venir'; ?>
-<tr><td><?=h($r['echeance'])?></td><td><?=$st?></td><td><a href="<?=h(u('tiers/show',['id'=>$r['tiers_id']]))?>"><?=h($r['tiers'])?></a> (<?=h($r['tt'])?>)</td><td><a href="<?=h(u('transaction/voir',['id'=>$r['id']]))?>"><?=h($r['numero'])?></a> <?=h($r['resume'])?></td><td><?=nb($re)?></td><td><?php pay_form($r['id'],$re); ?></td></tr>
-<?php endforeach; ?></table></div>
+<div class="card"><p>Afficher : <a href="<?=h(u('echeance/index'))?>">tout</a> · <a href="<?=h(u('echeance/index',['type'=>'client']))?>">clients</a> · <a href="<?=h(u('echeance/index',['type'=>'fournisseur']))?>">fournisseurs</a></p>
+<small>Un seul solde par client ou fournisseur. L'échéance affichée est la plus ancienne. Le paiement est réparti sur les opérations les plus anciennes d'abord.</small></div>
+<?php foreach($rows as $g): $late=$g['statut']==='En retard'; ?>
+<div class="card" style="<?=$late?'border-left:4px solid #c0392b':''?>"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><div><b><?=h($g['tiers'])?></b> <small>(<?=$g['tt']==='client'?'client':'fournisseur'?>)</small><br><small>Échéance la plus ancienne : <?=h($g['echeance']?:'—')?> · <?=$late?'<span class="late">En retard</span>':h($g['statut'])?> · <?=$g['n']?> opération(s)</small></div><div style="text-align:right"><small><?=$g['tt']==='client'?'À recevoir':'À payer'?></small><br><b style="font-size:1.3em"><?=nb($g['total'])?></b></div></div>
+<form method="post" style="margin-top:8px" onsubmit="return confirm('Enregistrer ce paiement de '+this.montant.value+' ?')"><input type="hidden" name="tiers_id" value="<?=$g['tiers_id']?>"><input type="number" step="0.01" min="0.01" max="<?=number_format($g['total'],2,'.','')?>" name="montant" value="<?=number_format($g['total'],2,'.','')?>" required style="width:150px"><select name="mode"><?php mode_options(); ?></select><input name="reference" placeholder="Réf. (chèque, n° transfert)" style="width:170px"><button name="pay" value="1" style="width:auto"><?=$g['tt']==='client'?'Encaisser':'Payer'?> tout ou partie</button></form>
+<details style="margin-top:6px"><summary>Voir les opérations</summary><div class="w"><table><tr><th>Échéance</th><th>Opération</th><th>Reste</th></tr>
+<?php foreach($g['ops'] as $r): ?><tr><td><?=h($r['echeance']?:'—')?></td><td><a href="<?=h(u('transaction/voir',['id'=>$r['id']]))?>"><?=h($r['numero'])?></a> <?=h($r['resume'])?></td><td><?=nb($r['reste'])?></td></tr><?php endforeach; ?></table></div></details></div>
+<?php endforeach; ?>
+<?php if(!$rows): ?><div class="card">Aucune échéance en attente.</div><?php endif; ?>

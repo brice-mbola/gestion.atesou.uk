@@ -1,5 +1,20 @@
 <h2><?=$type==='achat'?'Achats (producteurs et fournisseurs)':'Ventes (clients)'?></h2>
 <?php if($err): ?><div class="err"><?=h($err)?></div><?php endif; ?>
+<?php $tabs=$type==='vente'?['simple'=>'Vente simple','suivi'=>'Riz blanc','transport'=>'Transport']:['simple'=>'Achat simple','suivi'=>'Paddy']; ?>
+<p><?php foreach($tabs as $k=>$l): ?><a href="<?=h(u('transaction/'.$type,['mode'=>$k]))?>" class="card" style="display:inline-block;padding:10px 16px;margin:0 6px 8px 0;text-decoration:none;font-weight:600;<?=$mode===$k?'background:#2f7d4f;color:#fff':''?>"><?=h($l)?></a><?php endforeach; ?></p>
+<?php if($mode==='suivi'): ?>
+<div class="card"><b><?=$type==='vente'?'Choisissez le client de riz blanc':'Choisissez le fournisseur de paddy'?></b>
+<input id="fq" placeholder="Taper pour chercher un nom ou un téléphone" autocomplete="off" style="width:100%;box-sizing:border-box;margin:8px 0">
+<div id="fl"><?php foreach($suivis as $x): ?><a class="card" style="display:block;text-decoration:none;color:inherit;margin:6px 0" data-s="<?=h(mb_strtolower($x['nom'].' '.$x['telephone']))?>" href="<?=h(u('compte/journal',['id'=>$x['id'],'ouvrir'=>'chargement']))?>"><b><?=h($x['nom'])?></b> <?=h($x['telephone'])?><br><small><?=h($x['etat'])?> : <?=ar($x['solde'])?> &rarr; ouvrir le journal et enregistrer <?=$type==='vente'?'le chargement':'la livraison'?></small></a><?php endforeach; ?></div>
+<?php if(!$suivis): ?><p>Aucun <?=$type==='vente'?'client':'fournisseur'?> dans cette catégorie : créez-en un ci-dessous.</p><?php endif; ?>
+<script>(function(){var i=document.getElementById('fq');i.addEventListener('input',function(){var v=i.value.toLowerCase();[].forEach.call(document.querySelectorAll('#fl [data-s]'),function(a){a.style.display=a.dataset.s.indexOf(v)<0?'none':'block';});});})();</script>
+<form method="post" style="margin-top:10px"><b>Nouveau <?=$type==='vente'?'client de riz blanc':'fournisseur de paddy'?></b><input name="nom" placeholder="Nom" required><input name="telephone" placeholder="Téléphone"><button name="nouveau" value="1">Créer et ouvrir son journal</button></form>
+<small>Le suivi des mouvements (commandes, avances, chargements, versements) se fait dans le journal de chaque <?=$type==='vente'?'client':'fournisseur'?>.</small></div>
+<?php elseif($mode==='transport'): ?>
+<div class="card"><b>Clients du transport</b><p>Le fret est facturé depuis le site transport (voyages). Les montants apparaissent ici dans le détail de chaque client et dans les échéances.</p>
+<?php foreach($transp as $x): ?><a class="card" style="display:block;text-decoration:none;color:inherit;margin:6px 0" href="<?=h(u('tiers/show',['id'=>$x['id']]))?>"><b><?=h($x['nom'])?></b><br><small><?=h($x['etat'])?> : <?=ar($x['solde'])?> &rarr; détail</small></a><?php endforeach; ?>
+<?php if(!$transp): ?><p>Aucun client de catégorie Transport.</p><?php endif; ?></div>
+<?php else: ?>
 <form method="post" class="card"><input type="date" name="date" value="<?=date('Y-m-d')?>" required>
 <select name="tiers_id" id="ti" required><option value="">— <?=ucfirst($tt)?> —</option><?php foreach($ts as $x): ?><option value="<?=$x['id']?>"><?=h($x['nom'])?></option><?php endforeach; ?><option value="autre">Autre (comptant, espèces)</option></select>
 <select id="model" style="display:none"><?php foreach($ps as $p): ?><option value="<?=$p['id']?>" data-u="<?=h($p['symbole'])?>" data-cn="<?=h($p['cond_nom'])?>" data-cq="<?=h($p['cond_qte']+0)?>" data-p="<?=$type==='achat'?$p['prix_achat']:$p['prix_vente']?>"><?=h($p['nom'])?> (<?=h($p['symbole'])?>)</option><?php endforeach; ?></select>
@@ -20,3 +35,4 @@ tr.innerHTML='<td></td><td><input type="number" step="0.01" min="0" name="lignes
 tr.firstChild.appendChild(s);$('lg').appendChild(tr);n++;s.onchange=function(){price(tr)};tr.querySelector('.q').oninput=t;tr.querySelector('.u').onchange=t;tr.querySelector('.p').oninput=t;tr.querySelector('.x').onclick=function(){tr.remove();t()};price(tr)}
 function a(){var o=$('ti').value==='autre';if(o){$('md').value='especes';t()}$('md').style.pointerEvents=o?'none':'';$('pa').readOnly=o;$('ec').disabled=o}
 $('add').onclick=addLine;$('ti').onchange=a;addLine();</script>
+<?php endif; ?>
