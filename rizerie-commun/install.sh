@@ -76,6 +76,12 @@ if [ "$MODE" = upgrade ]; then
       echo "Sauvegarde transport : $BT"; t < "$SRC/database/upgrade_transport_1_2.sql"; echo "Base transport mise à niveau (tonnage, tarif, avance)."
     elif [ "$NC" = "1" ]; then echo "Base transport déjà à jour."; else echo "ATTENTION : base transport illisible ($NC) : mise à niveau non faite."; fi
   fi
+  # avances de clients déjà validées (transport) : conversion en correction de solde, sans double compte de caisse (idempotent)
+  RP=$(envget MYSQL_ROOT_PASSWORD)
+  if [ -n "$RP" ] && [ -f "$SRC/database/upgrade_avance_1_2_3.sql" ]; then
+    AV=$(docker compose exec -T -e MYSQL_PWD="$RP" db mysql -u root -N -B < "$SRC/database/upgrade_avance_1_2_3.sql" 2>&1 | tail -1)
+    case "$AV" in ''|*[!0-9]*) echo "ATTENTION : conversion des avances transport non confirmée ($AV).";; 0) echo "Avances transport : rien à convertir.";; *) echo "Avances transport converties sans double compte de caisse : $AV.";; esac
+  else echo "ATTENTION : MYSQL_ROOT_PASSWORD absent de .env : conversion des avances de transport non faite (voir database/upgrade_avance_1_2_3.sql)."; fi
   deploy_code gestion www2; deploy_code transport www3; finish_code
   docker compose up -d >/dev/null; sleep 5
   echo "Contrôle des connexions :"; docker compose exec -T web2 php /var/www/html/bin/check.php; docker compose exec -T web3 php /var/www/html/bin/check.php

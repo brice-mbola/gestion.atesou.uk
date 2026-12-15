@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2026-12-15 — Claude A (7)
+- 1.2.3 : correction du double compte de l'avance client (transport 1.2.2) + conversion des avances déjà validées dans install.sh. Admin V4.3 lit les soldes signés.
+
 ### 2026-12-15 — Claude A (6)
 - Branche `claude-a/gestion-1.2.2` : solde signé unique client/fournisseur (plus de plancher à zéro, vocabulaire « solde »), surpaiement accepté, menu CSS corrigé (voir versions/v1.2.2/CHANGEMENTS.md). Transport 1.2.1 : même menu, « Soldes clients ».
 
