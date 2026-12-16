@@ -10,3 +10,6 @@ Développée en collaboration par deux sessions Claude : règles dans [COLLABORA
 
 ## Remarque sur install.sh
 `install.sh` d'origine attend le paquet complet (`gestion/` + `transport/` + `database/` côte à côte). Ici le dépôt est découpé : pour l'utiliser, reconstituer ce paquet (code de ce dépôt dans `gestion/`, code du dépôt transport dans `transport/`, et `database/` regroupant les trois schémas).
+
+## Déploiement de l'application ATESOU complète
+Les trois dépôts (admin, gestion, transport) se déploient ensemble avec `atesou-stack/atesou-deploy.sh` : voir [atesou-stack/README-ATESOU.md](atesou-stack/README-ATESOU.md).
