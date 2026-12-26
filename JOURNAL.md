@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2026-12-26 — Claude B (9)
+- Rizerie 1.2.5 (gestion 1.2.3 + transport 1.2.4) : e-mail personnel des utilisateurs, e-mail au convoyeur avec PDF à la validation d'un voyage et à chaque remise d'argent (SMTP vers Mailpit/Gmail), ticket 50 mm. Détail : versions/v1.2.5/CHANGEMENTS.md.
+
 ### 2026-12-15 — Claude A (8)
 - 1.2.4 : module Suivi GPS Traccar (transport 1.2.3), paquet de l'utilisateur relu et corrigé (clé étrangère de la migration, erreurs génériques, UTC, km/h, SRI) ; install.sh crée la table GPS.
 
