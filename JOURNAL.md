@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2027-01-01 — Claude B (primes de voyage, étape 1)
+- Branches `code/gestion-v1.2.4` (rôle chauffeur, lien utilisateur-employé) et `code/transport-v1.2.5` (barème, équipe, primes, paiements caisse du voyage, Mon solde). Paquet commun 1.2.6. Détail : versions/v1.2.6/CHANGEMENTS.md. Étape 2 (caisse Gestion) non faite.
+
 ### 2027-01-01 — Claude B
 - Outillage de déploiement : `install.sh --only gestion|transport` (avec --upgrade ou --code-only) et `atesou-deploy.sh gestion|transport` pour déployer un seul site ; numérotation indépendante gestion v1.2.3+ / transport v1.2.4+. Aucun code d'application modifié.
 
