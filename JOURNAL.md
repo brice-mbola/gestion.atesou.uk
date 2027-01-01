@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2027-01-01 — Claude B
+- Outillage de déploiement : `install.sh --only gestion|transport` (avec --upgrade ou --code-only) et `atesou-deploy.sh gestion|transport` pour déployer un seul site ; numérotation indépendante gestion v1.2.3+ / transport v1.2.4+. Aucun code d'application modifié.
+
 ### 2026-12-26 — Claude B (9)
 - Rizerie 1.2.5 (gestion 1.2.3 + transport 1.2.4) : e-mail personnel des utilisateurs, e-mail au convoyeur avec PDF à la validation d'un voyage et à chaque remise d'argent (SMTP vers Mailpit/Gmail), ticket 50 mm. Détail : versions/v1.2.5/CHANGEMENTS.md.
 
