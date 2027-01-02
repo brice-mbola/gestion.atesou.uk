@@ -5,6 +5,9 @@
 
 ## Entrées (la plus récente en haut)
 
+### 2027-01-02 — Claude B (gestion 1.2.5, interface)
+- Branche `code/gestion-v1.2.5` (non fusionnée, en attente d'accord) : fiche client/fournisseur à boutons, date repliée, menu groupé. Détail : versions/v1.2.7/CHANGEMENTS.md.
+
 ### 2027-01-01 — Claude B (primes de voyage, étape 1)
 - Branches `code/gestion-v1.2.4` (rôle chauffeur, lien utilisateur-employé) et `code/transport-v1.2.5` (barème, équipe, primes, paiements caisse du voyage, Mon solde). Paquet commun 1.2.6. Détail : versions/v1.2.6/CHANGEMENTS.md. Étape 2 (caisse Gestion) non faite.
 
